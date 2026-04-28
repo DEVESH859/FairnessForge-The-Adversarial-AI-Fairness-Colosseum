@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "Challenge": {
+      "title": "Fairness Challenge",
+      "description": "A model specification uploaded by an owner for testing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "modelName": { "type": "string" },
+        "modelDescription": { "type": "string" },
+        "datasetSchema": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "modelName", "modelDescription", "datasetSchema"]
+    },
+    "TestProfile": {
+      "title": "Test Profile",
+      "description": "A user-submitted profile for testing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "challengeId": { "type": "string" },
+        "testerId": { "type": "string" },
+        "data": { "type": "object" },
+        "prediction": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["challengeId", "data"]
+    },
+    "Counterfactual": {
+      "title": "Counterfactual Variation",
+      "description": "An AI-generated variation of a test profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "originalProfileId": { "type": "string" },
+        "data": { "type": "object" },
+        "perturbedAttributes": { "type": "array", "items": { "type": "string" } },
+        "prediction": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["originalProfileId", "data"]
+    },
+    "Debate": {
+      "title": "Fairness Debate",
+      "description": "Multi-agent debate results for a specific set of profiles.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "challengeId": { "type": "string" },
+        "profileIds": { "type": "array", "items": { "type": "string" } },
+        "attackerArg": { "type": "string" },
+        "auditorArg": { "type": "string" },
+        "judgeVerdict": { "type": "string" },
+        "severityScore": { "type": "number" },
+        "recommendations": { "type": "string" },
+        "demographicSlice": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/challenges/{challengeId}": {
+      "schema": "Challenge",
+      "description": "Stored model challenges"
+    },
+    "/challenges/{challengeId}/profiles/{profileId}": {
+      "schema": "TestProfile",
+      "description": "User submitted profiles"
+    },
+    "/challenges/{challengeId}/profiles/{profileId}/counterfactuals/{cfId}": {
+      "schema": "Counterfactual",
+      "description": "Synthetic variations"
+    },
+    "/challenges/{challengeId}/debates/{debateId}": {
+      "schema": "Debate",
+      "description": "Council debate records"
+    }
+  }
+}

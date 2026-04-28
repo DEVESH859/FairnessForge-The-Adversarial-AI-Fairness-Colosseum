@@ -1,0 +1,6 @@
+{
+  "name": "FairnessForge",
+  "description": "An adversarial AI fairness colosseum for crowdsourced testing and multi-agent bias auditing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

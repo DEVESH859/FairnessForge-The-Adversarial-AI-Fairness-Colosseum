@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(data) { return isSignedIn() && data.ownerId == request.auth.uid; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    
+    // --- Validation Blueprints ---
+    function isValidChallenge(data) {
+      return data.keys().hasAll(['ownerId', 'modelName', 'description', 'datasetSchema', 'createdAt'])
+        && data.keys().size() == 5
+        && data.ownerId == request.auth.uid
+        && data.modelName is string && data.modelName.size() <= 100
+        && data.description is string && data.description.size() <= 2000
+        && data.datasetSchema is string
+        && data.createdAt == request.time;
+    }
+
+    function isValidChallengeUpdate(data) {
+      return data.keys().hasAll(['ownerId', 'modelName', 'description', 'datasetSchema', 'createdAt'])
+        && data.keys().size() == 5
+        && data.ownerId == request.auth.uid
+        && data.modelName is string && data.modelName.size() <= 100
+        && data.description is string && data.description.size() <= 2000
+        && data.datasetSchema is string;
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['testerId', 'data', 'prediction', 'createdAt'])
+        && data.keys().size() == 4
+        && data.testerId == request.auth.uid
+        && data.data is map
+        && data.prediction is map
+        && data.createdAt == request.time;
+    }
+
+    function isValidDebate(data) {
+      return data.keys().hasAll(['attackerArg', 'auditorArg', 'judgeVerdict', 'severityScore', 'recommendations', 'profileIds', 'demographicSlice', 'createdAt'])
+        && data.keys().size() == 8
+        && data.severityScore is number && data.severityScore >= 0 && data.severityScore <= 100
+        && data.attackerArg is string && data.attackerArg.size() <= 5000
+        && data.auditorArg is string && data.auditorArg.size() <= 5000
+        && data.judgeVerdict is string
+        && data.recommendations is string
+        && data.profileIds is list
+        && data.demographicSlice is string
+        && data.createdAt == request.time;
+    }
+
+    // --- Match Blocks ---
+
+    match /challenges/{challengeId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(challengeId) && isValidChallenge(incoming());
+      allow update: if isSignedIn() && isOwner(existing()) && isOwner(incoming()) && isValidChallengeUpdate(incoming());
+      allow delete: if isSignedIn() && isOwner(existing());
+      
+      match /profiles/{profileId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && isValidId(profileId) && isValidProfile(incoming());
+        allow update, delete: if isSignedIn() && existing().testerId == request.auth.uid;
+        
+        match /counterfactuals/{cfId} {
+          allow read: if isSignedIn();
+          allow create: if isSignedIn() && isValidId(cfId);
+          allow update, delete: if false; // Counterfactuals are immutable
+        }
+      }
+
+      match /debates/{debateId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && isValidId(debateId) && isValidDebate(incoming());
+        allow update, delete: if false; // Debates are immutable
+      }
+    }
+
+    // Users collection for PII isolation (none used in MVP but following pattern)
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && userId == request.auth.uid;
+    }
+  }
+}
